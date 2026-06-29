@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KosKita – Dashboard Pemilik</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --card:      #21253a;
+      --border:    #2d3252;
+      --accent:    #6c63ff;
+      --accent2:   #ff6584;
+      --green:     #22d3a5;
+      --yellow:    #f7c948;
+      --red:       #ff5c72;
+      --text:      #e8eaf6;
+      --muted:     #8b90b8;
+      --font:      'Plus Jakarta Sans', sans-serif;
+      --mono:      'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-sub  { font-size: 10px; color: var(--muted); font-weight: 500; }
+
+    .nav { padding: 16px 12px; flex: 1; }
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 8px 6px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: all .2s;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover  { background: var(--card); color: var(--text); }
+    .nav-item.active { background: rgba(108,99,255,.18); color: var(--accent); font-weight: 600; }
+    .nav-item .icon  { font-size: 17px; width: 20px; text-align: center; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; overflow-x: hidden; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar-title { font-size: 16px; font-weight: 700; }
+    .topbar-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .live-badge {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--green); font-weight: 600;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.4; transform:scale(1.4); }
+    }
+
+    /* ── PAGE CONTENT ── */
+    .page { display: none; padding: 28px 32px; }
+    .page.active { display: block; }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 24px;
+    }
+    .page-title    { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ── STAT CARDS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .stat-icon { font-size: 22px; margin-bottom: 10px; }
+    .stat-val  { font-size: 28px; font-weight: 800; font-family: var(--mono); }
+    .stat-lbl  { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+    .stat-card.accent-green { border-color: rgba(34,211,165,.3); }
+    .stat-card.accent-purple{ border-color: rgba(108,99,255,.3); }
+    .stat-card.accent-yellow{ border-color: rgba(247,201,72,.3); }
+    .stat-card.accent-red   { border-color: rgba(255,92,114,.3); }
+
+    /* ── TABLES ── */
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head h3 { font-size: 14px; font-weight: 700; }
+    .section-head span { font-size: 12px; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted);
+      padding: 10px 20px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 20px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(45,50,82,.5);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.green  { background: rgba(34,211,165,.15); color: var(--green); }
+    .badge.red    { background: rgba(255,92,114,.15);  color: var(--red); }
+    .badge.yellow { background: rgba(247,201,72,.15);  color: var(--yellow); }
+    .badge.purple { background: rgba(108,99,255,.15);  color: var(--accent); }
+    .badge.gray   { background: rgba(139,144,184,.1);  color: var(--muted); }
+
+    /* ── ROOMS GRID ── */
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      padding: 20px;
+    }
+    .room-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      transition: border-color .2s;
+    }
+    .room-card:hover { border-color: var(--accent); }
+    .room-num  { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+    .room-type { font-size: 11px; color: var(--muted); margin: 2px 0 8px; }
+    .room-price{ font-size: 12px; color: var(--accent); font-family: var(--mono); font-weight: 600; }
+    .room-card.occupied   { border-left: 3px solid var(--red); }
+    .room-card.available  { border-left: 3px solid var(--green); }
+    .room-card.maintenance{ border-left: 3px solid var(--yellow); }
+
+    /* ── LOADING ── */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      gap: 14px;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── PROPERTY FILTER ── */
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .filter-tab {
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all .2s;
+    }
+    .filter-tab.active, .filter-tab:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ── MAINTENANCE PRIORITY ── */
+    .priority-high   { color: var(--red); }
+    .priority-medium { color: var(--yellow); }
+    .priority-low    { color: var(--green); }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .page    { padding: 16px; }
+      .topbar  { padding: 16px; }
+    }
+
+    /* ── BUTTON ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: var(--font);
+      transition: all .2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #5a52e0; }
+    .btn-success {
+      background: rgba(34,211,165,.15);
+      color: var(--green);
+      border: 1px solid rgba(34,211,165,.3);
+    }
+    .btn-success:hover { background: rgba(34,211,165,.3); }
+    .btn-danger {
+      background: rgba(255,92,114,.15);
+      color: var(--red);
+      border: 1px solid rgba(255,92,114,.3);
+    }
+    .btn-danger:hover { background: rgba(255,92,114,.3); }
+    .btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text);
+      font-family: var(--font);
+      transition: border-color .2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .form-group select option { background: var(--card); }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 24px;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--card); color: var(--text); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: rgba(34,211,165,.4); color: var(--green); }
+    .toast.error   { border-color: rgba(255,92,114,.4); color: var(--red); }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🏠</div>
+      <div>
+        <div class="logo-text">KosKita</div>
+        <div class="logo-sub">MANAJEMEN KOS</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Menu Utama</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('properties')">
+        <span class="icon">🏘️</span> Properti & Kamar
+      </div>
+      <div class="nav-item" onclick="showPage('tenants')">
+        <span class="icon">👥</span> Penyewa
+      </div>
+      <div class="nav-item" onclick="showPage('payments')">
+        <span class="icon">💳</span> Pembayaran
+      </div>
+      <div class="nav-item" onclick="showPage('maintenance')">
+        <span class="icon">🔧</span> Perbaikan
+      </div>
+      <div class="nav-item" onclick="showPage('owners')">
+        <span class="icon">👤</span> Pemilik
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-sub" id="topbar-sub">Ringkasan sistem KosKita</div>
+      </div>
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        Live · Firestore
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Selamat Datang 👋</div>
+          <div class="page-subtitle">Data diperbarui secara real-time dari Firestore</div>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stat-cards">
+        <div class="stat-card accent-purple">
+          <div class="stat-icon">🏘️</div>
+          <div class="stat-val" id="st-properties">–</div>
+          <div class="stat-lbl">Total Properti</div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-icon">🛏️</div>
+          <div class="stat-val" id="st-rooms">–</div>
+          <div class="stat-lbl">Total Kamar</div>
+        </div>
+        <div class="stat-card accent-yellow">
+          <div class="stat-icon">👥</div>
+          <div class="stat-val" id="st-tenants">–</div>
+          <div class="stat-lbl">Penyewa Aktif</div>
+        </div>
+        <div class="stat-card accent-red">
+          <div class="stat-icon">💸</div>
+          <div class="stat-val" id="st-unpaid">–</div>
+          <div class="stat-lbl">Tagihan Belum Lunas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔧</div>
+          <div class="stat-val" id="st-maintenance">–</div>
+          <div class="stat-lbl">Permintaan Terbuka</div>
+        </div>
+      </div>
+
+      <!-- Tagihan Tertunggak -->
+      <div class="section-card">
+        <div class="section-head">
+          <h3>💸 Tagihan Tertunggak</h3>
+          <span id="unpaid-count">memuat...</span>
+        </div>
+        <div id="unpaid-table"><div class="loading"><div class="spinner"></div>Memuat data...</div></div>
+      </div>
+
+      <!-- Permintaan Perbaikan Terbuka -->
+      <div class="section-card">
+        <div class="section-head">
+          <h3>🔧 Permintaan Perbaikan Terbuka</h3>
+          <span id="open-maint-count">memuat...</span>
+        </div>
+        <div id="open-maint-table"><div class="loading"><div class="spinner"></div>Memuat data...</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: PROPERTI & KAMAR ═══ -->
+    <div class="page" id="page-properties">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Properti & Kamar</div>
+          <div class="page-subtitle">Daftar kamar per properti beserta status hunian</div>
+        </div>
+      </div>
+      <div class="filter-tabs" id="prop-filter"></div>
+      <div id="rooms-container"><div class="loading"><div class="spinner"></div>Memuat kamar...</div></div>
+    </div>
+
+    <!-- ═══ PAGE: PENYEWA ═══ -->
+    <div class="page" id="page-tenants">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Daftar Penyewa</div>
+          <div class="page-subtitle">Semua penyewa yang terdaftar</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddTenantModal()">
+          ➕ Tambah Penyewa
+        </button>
+      </div>
+      <div class="section-card">
+        <div id="tenants-table"><div class="loading"><div class="spinner"></div>Memuat penyewa...</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: PEMBAYARAN ═══ -->
+    <div class="page" id="page-payments">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Pembayaran</div>
+          <div class="page-subtitle">Riwayat & status tagihan seluruh penyewa</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddPaymentModal()">
+          ➕ Tambah Tagihan
+        </button>
+      </div>
+      <div class="section-card">
+        <div id="payments-table"><div class="loading"><div class="spinner"></div>Memuat pembayaran...</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: MAINTENANCE ═══ -->
+    <div class="page" id="page-maintenance">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Permintaan Perbaikan</div>
+          <div class="page-subtitle">Semua laporan kerusakan & permintaan fasilitas</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div id="maintenance-table"><div class="loading"><div class="spinner"></div>Memuat data...</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: OWNERS ═══ -->
+    <div class="page" id="page-owners">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Pemilik Kos</div>
+          <div class="page-subtitle">Data seluruh pemilik properti</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div id="owners-table"><div class="loading"><div class="spinner"></div>Memuat pemilik...</div></div>
+      </div>
+    </div>
+  </div><!-- /.main -->
+</div><!-- /.layout -->
+
+<!-- ═══ MODAL: TAMBAH PENYEWA ═══ -->
+<div class="modal-overlay" id="modal-add-tenant">
+  <div class="modal">
+    <h2>👤 Tambah Penyewa Baru</h2>
+    <div class="form-group">
+      <label>Nama Lengkap *</label>
+      <input type="text" id="t-name" placeholder="Contoh: Budi Santoso" />
+    </div>
+    <div class="form-group">
+      <label>Nomor Telepon *</label>
+      <input type="text" id="t-phone" placeholder="Contoh: 08123456789" />
+    </div>
+    <div class="form-group">
+      <label>Nomor KTP *</label>
+      <input type="text" id="t-ktp" placeholder="16 digit nomor KTP" maxlength="16" />
+    </div>
+    <div class="form-group">
+      <label>Properti *</label>
+      <select id="t-property" onchange="populateRoomSelect()">
+        <option value="">— Pilih Properti —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Kamar *</label>
+      <select id="t-room">
+        <option value="">— Pilih Kamar —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Tanggal Mulai Sewa *</label>
+      <input type="date" id="t-start" />
+    </div>
+    <div class="form-group">
+      <label>Tanggal Akhir Sewa (opsional)</label>
+      <input type="date" id="t-end" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-tenant')">Batal</button>
+      <button class="btn btn-primary" onclick="saveTenant()">💾 Simpan Penyewa</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: TAMBAH TAGIHAN ═══ -->
+<div class="modal-overlay" id="modal-add-payment">
+  <div class="modal">
+    <h2>💳 Tambah Tagihan Pembayaran</h2>
+    <div class="form-group">
+      <label>Penyewa *</label>
+      <select id="p-tenant">
+        <option value="">— Pilih Penyewa —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Properti *</label>
+      <select id="p-property">
+        <option value="">— Pilih Properti —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Bulan Tagihan * (YYYY-MM)</label>
+      <input type="month" id="p-month" />
+    </div>
+    <div class="form-group">
+      <label>Nominal (Rp) *</label>
+      <input type="number" id="p-amount" placeholder="Contoh: 800000" />
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="p-status">
+        <option value="unpaid">❌ Belum Lunas</option>
+        <option value="paid">✅ Lunas</option>
+        <option value="late">⏰ Terlambat</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-payment')">Batal</button>
+      <button class="btn btn-primary" onclick="savePayment()">💾 Simpan Tagihan</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════════════════════════════
+     FIREBASE SDK (compat v9)
+════════════════════════════════════════ -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+// ─── FIREBASE CONFIG ────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyA66eB5kVorRt1Nq6LTDe7rRCMnpBvNv6s",
+  authDomain:        "koskita-app-84b7a.firebaseapp.com",
+  projectId:         "koskita-app-84b7a",
+  storageBucket:     "koskita-app-84b7a.firebasestorage.app",
+  messagingSenderId: "171159229794",
+  appId:             "1:171159229794:web:5451b6496e4448ffb4083b"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ─── CACHE ──────────────────────────────────────────────────────
+let allProperties = {};
+let allTenants    = {};
+let allPayments   = [];
+let allMaint      = [];
+let allRooms      = {};
+
+// ─── NAVIGATION ─────────────────────────────────────────────────
+const titles = {
+  dashboard:   ['Dashboard', 'Ringkasan sistem KosKita'],
+  properties:  ['Properti & Kamar', 'Status hunian per properti'],
+  tenants:     ['Penyewa', 'Daftar penyewa aktif'],
+  payments:    ['Pembayaran', 'Status tagihan seluruh penyewa'],
+  maintenance: ['Perbaikan', 'Permintaan perbaikan fasilitas'],
+  owners:      ['Pemilik', 'Data pemilik properti'],
+};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(name)) n.classList.add('active');
+  });
+  const [t, s] = titles[name];
+  document.getElementById('topbar-title').textContent = t;
+  document.getElementById('topbar-sub').textContent   = s;
+}
+
+// ─── FORMATTERS ─────────────────────────────────────────────────
+const fmt = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+
+function fmtDate(ts) {
+  if (!ts) return '<span style="color:var(--muted)">—</span>';
+  try {
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+  } catch { return '—'; }
+}
+
+function statusBadge(s) {
+  const map = {
+    available:   ['green','✅ Tersedia'],
+    occupied:    ['red','🔴 Terisi'],
+    maintenance: ['yellow','⚠️ Perbaikan'],
+    paid:        ['green','✅ Lunas'],
+    unpaid:      ['red','❌ Belum Lunas'],
+    late:        ['yellow','⏰ Terlambat'],
+    open:        ['red','🔴 Terbuka'],
+    in_progress: ['yellow','🔄 Proses'],
+    resolved:    ['green','✅ Selesai'],
+  };
+  const [cls, label] = map[s] || ['gray', s];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function priorityBadge(p) {
+  const map = { high:'🔴 Tinggi', medium:'🟡 Sedang', low:'🟢 Rendah' };
+  return `<span class="priority-${p}">${map[p] || p}</span>`;
+}
+
+// ─── TOAST ──────────────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => { t.classList.remove('show'); }, 3000);
+}
+
+// ─── MODAL HELPERS ──────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ─── MODAL: TAMBAH PENYEWA ──────────────────────────────────────
+function openAddTenantModal() {
+  // populate property select
+  const sel = document.getElementById('t-property');
+  sel.innerHTML = '<option value="">— Pilih Properti —</option>';
+  Object.values(allProperties).forEach(p => {
+    sel.innerHTML += `<option value="${p.id}">${p.name||p.id}</option>`;
+  });
+  document.getElementById('t-room').innerHTML = '<option value="">— Pilih Properti dulu —</option>';
+  // reset fields
+  ['t-name','t-phone','t-ktp','t-start','t-end'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('modal-add-tenant').classList.add('open');
+}
+
+function populateRoomSelect() {
+  const propId = document.getElementById('t-property').value;
+  const sel = document.getElementById('t-room');
+  sel.innerHTML = '<option value="">— Pilih Kamar —</option>';
+  if (!propId || !allRooms[propId]) return;
+  allRooms[propId].forEach(r => {
+    const isAvail = r.status === 'available';
+    sel.innerHTML += `<option value="${r.id}" ${!isAvail ? 'disabled' : ''}>${r.roomNumber||r.id} – ${r.type||''} ${fmt(r.price||0)} ${isAvail ? '' : '(Terisi)'}</option>`;
+  });
+}
+
+async function saveTenant() {
+  const name  = document.getElementById('t-name').value.trim();
+  const phone = document.getElementById('t-phone').value.trim();
+  const ktp   = document.getElementById('t-ktp').value.trim();
+  const propId= document.getElementById('t-property').value;
+  const roomId= document.getElementById('t-room').value;
+  const start = document.getElementById('t-start').value;
+  const end   = document.getElementById('t-end').value;
+
+  if (!name || !phone || !ktp || !propId || !roomId || !start) {
+    showToast('⚠️ Mohon isi semua field wajib!', 'error'); return;
+  }
+
+  try {
+    // Auto-generate ID: tenant + (count+1)
+    const snap = await db.collection('tenants').get();
+    const newId = 'tenant' + (snap.size + 1);
+
+    await db.collection('tenants').doc(newId).set({
+      name,
+      phone,
+      ktpNumber: ktp,
+      propertyId: propId,
+      roomId,
+      startDate: firebase.firestore.Timestamp.fromDate(new Date(start)),
+      endDate: end ? firebase.firestore.Timestamp.fromDate(new Date(end)) : null,
+    });
+
+    // Update room status to occupied
+    await db.collection('properties').doc(propId).collection('rooms').doc(roomId).update({
+      status: 'occupied',
+      currentTenantId: newId,
+    });
+
+    closeModal('modal-add-tenant');
+    showToast(`✅ Penyewa "${name}" berhasil ditambahkan!`);
+  } catch (e) {
+    console.error(e);
+    showToast('❌ Gagal menyimpan: ' + e.message, 'error');
+  }
+}
+
+// ─── MODAL: TAMBAH TAGIHAN ──────────────────────────────────────
+function openAddPaymentModal() {
+  const tenSel = document.getElementById('p-tenant');
+  tenSel.innerHTML = '<option value="">— Pilih Penyewa —</option>';
+  Object.values(allTenants).forEach(t => {
+    tenSel.innerHTML += `<option value="${t.id}">${t.name||t.id}</option>`;
+  });
+
+  const propSel = document.getElementById('p-property');
+  propSel.innerHTML = '<option value="">— Pilih Properti —</option>';
+  Object.values(allProperties).forEach(p => {
+    propSel.innerHTML += `<option value="${p.id}">${p.name||p.id}</option>`;
+  });
+
+  document.getElementById('p-month').value  = '';
+  document.getElementById('p-amount').value = '';
+  document.getElementById('p-status').value = 'unpaid';
+  document.getElementById('modal-add-payment').classList.add('open');
+}
+
+async function savePayment() {
+  const tenantId  = document.getElementById('p-tenant').value;
+  const propertyId= document.getElementById('p-property').value;
+  const month     = document.getElementById('p-month').value;
+  const amount    = document.getElementById('p-amount').value;
+  const status    = document.getElementById('p-status').value;
+
+  if (!tenantId || !propertyId || !month || !amount) {
+    showToast('⚠️ Mohon isi semua field wajib!', 'error'); return;
+  }
+
+  try {
+    const snap  = await db.collection('payments').get();
+    const newId = 'pay' + (snap.size + 1);
+    const monthStr = month.replace('-', '-'); // YYYY-MM
+
+    await db.collection('payments').doc(newId).set({
+      tenantId,
+      propertyId,
+      month: monthStr,
+      amount: Number(amount),
+      status,
+      paidAt: status === 'paid' ? firebase.firestore.FieldValue.serverTimestamp() : null,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+
+    closeModal('modal-add-payment');
+    showToast('✅ Tagihan berhasil ditambahkan!');
+  } catch (e) {
+    console.error(e);
+    showToast('❌ Gagal menyimpan: ' + e.message, 'error');
+  }
+}
+
+// ─── TOGGLE PAYMENT STATUS ──────────────────────────────────────
+async function togglePaymentStatus(payId, currentStatus) {
+  const newStatus = currentStatus === 'paid' ? 'unpaid' : 'paid';
+  try {
+    await db.collection('payments').doc(payId).update({
+      status: newStatus,
+      paidAt: newStatus === 'paid' ? firebase.firestore.FieldValue.serverTimestamp() : null,
+    });
+    showToast(newStatus === 'paid' ? '✅ Pembayaran ditandai Lunas!' : '❌ Status diubah ke Belum Lunas');
+  } catch (e) {
+    showToast('❌ Gagal mengubah status: ' + e.message, 'error');
+  }
+}
+
+// ─── OWNERS ─────────────────────────────────────────────────────
+function listenOwners() {
+  db.collection('owners').onSnapshot(snap => {
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderOwners(rows);
+  });
+}
+
+function renderOwners(rows) {
+  if (!rows.length) { document.getElementById('owners-table').innerHTML = '<div class="empty">Tidak ada data pemilik.</div>'; return; }
+  document.getElementById('owners-table').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Telepon</th></tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">${r.id}</span></td>
+          <td><b>${r.name||'—'}</b></td>
+          <td>${r.email||'—'}</td>
+          <td>${r.phone||'—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─── PROPERTIES + ROOMS ─────────────────────────────────────────
+function listenProperties() {
+  db.collection('properties').onSnapshot(async snap => {
+    allProperties = {};
+    snap.docs.forEach(d => { allProperties[d.id] = { id: d.id, ...d.data() }; });
+
+    const tabs = document.getElementById('prop-filter');
+    tabs.innerHTML = `<button class="filter-tab active" onclick="filterRooms('all',this)">Semua</button>`
+      + snap.docs.map(d => `<button class="filter-tab" onclick="filterRooms('${d.id}',this)">${d.data().name||d.id}</button>`).join('');
+
+    allRooms = {};
+    await Promise.all(snap.docs.map(async d => {
+      const roomSnap = await db.collection('properties').doc(d.id).collection('rooms').get();
+      allRooms[d.id] = roomSnap.docs.map(r => ({ id: r.id, ...r.data() }));
+    }));
+
+    snap.docs.forEach(d => {
+      db.collection('properties').doc(d.id).collection('rooms').onSnapshot(roomSnap => {
+        allRooms[d.id] = roomSnap.docs.map(r => ({ id: r.id, ...r.data() }));
+        filterRooms(currentPropFilter);
+        updateRoomStats();
+      });
+    });
+
+    document.getElementById('st-properties').textContent = snap.docs.length;
+    filterRooms('all');
+    updateRoomStats();
+  });
+}
+
+let currentPropFilter = 'all';
+
+function filterRooms(propId, btn) {
+  currentPropFilter = propId;
+  if (btn) {
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  const container = document.getElementById('rooms-container');
+  const propsToShow = propId === 'all'
+    ? Object.values(allProperties)
+    : [allProperties[propId]].filter(Boolean);
+
+  if (!propsToShow.length) { container.innerHTML = '<div class="empty">Tidak ada properti.</div>'; return; }
+
+  container.innerHTML = propsToShow.map(prop => {
+    const rooms = allRooms[prop.id] || [];
+    const roomCards = rooms.length
+      ? rooms.map(r => {
+          const isOccupied = r.status === 'occupied';
+          const isMaint = r.status === 'maintenance';
+          return `
+          <div class="room-card ${r.status||''}" style="cursor:pointer">
+            <div class="room-num">${r.roomNumber||r.id}</div>
+            <div class="room-type">${r.type||'—'}</div>
+            <div class="room-price">${fmt(r.price||0)}</div>
+            <div style="margin-top:8px">${statusBadge(r.status)}</div>
+            ${r.currentTenantId ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">👤 ${allTenants[r.currentTenantId]?.name || r.currentTenantId}</div>` : ''}
+            <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+              <button
+                class="btn btn-sm ${isOccupied ? 'btn-success' : 'btn-danger'}"
+                onclick="toggleRoomStatus('${prop.id}','${r.id}','${r.status}')"
+                title="${isOccupied ? 'Kosongkan kamar' : 'Tandai terisi'}"
+              >
+                ${isOccupied ? '🟢 Kosongkan' : '🔴 Isi'}
+              </button>
+              <button
+                class="btn btn-sm ${isMaint ? 'btn-success' : ''}" style="${isMaint ? '' : 'background:rgba(247,201,72,.15);color:var(--yellow);border:1px solid rgba(247,201,72,.3)'}"
+                onclick="toggleMaintRoom('${prop.id}','${r.id}','${r.status}')"
+                title="${isMaint ? 'Selesai perbaikan' : 'Tandai perbaikan'}"
+              >
+                ${isMaint ? '✅ Selesai' : '⚠️ Perbaikan'}
+              </button>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div class="empty" style="padding:20px">Belum ada kamar.</div>';
+
+    const occ  = rooms.filter(r => r.status === 'occupied').length;
+    const avail= rooms.filter(r => r.status === 'available').length;
+    const maint= rooms.filter(r => r.status === 'maintenance').length;
+
+    return `
+      <div class="section-card" style="margin-bottom:24px">
+        <div class="section-head">
+          <div>
+            <h3>🏘️ ${prop.name||prop.id}</h3>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">📍 ${prop.address||'—'} &nbsp;|&nbsp; Fasilitas: ${(prop.facilities||[]).join(', ')||'—'}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="badge green">✅ ${avail} Tersedia</span>
+            <span class="badge red">🔴 ${occ} Terisi</span>
+            ${maint ? `<span class="badge yellow">⚠️ ${maint} Perbaikan</span>` : ''}
+          </div>
+        </div>
+        <div class="rooms-grid">${roomCards}</div>
+      </div>`;
+  }).join('');
+}
+
+function updateRoomStats() {
+  let total = 0;
+  Object.values(allRooms).forEach(rs => total += rs.length);
+  document.getElementById('st-rooms').textContent = total;
+}
+
+// ─── TENANTS ────────────────────────────────────────────────────
+function listenTenants() {
+  db.collection('tenants').onSnapshot(snap => {
+    allTenants = {};
+    snap.docs.forEach(d => { allTenants[d.id] = { id: d.id, ...d.data() }; });
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderTenants(rows);
+    document.getElementById('st-tenants').textContent = rows.length;
+  });
+}
+
+function renderTenants(rows) {
+  if (!rows.length) {
+    document.getElementById('tenants-table').innerHTML = '<div class="empty">Tidak ada penyewa.<br><br><button class="btn btn-primary" onclick="openAddTenantModal()">➕ Tambah Penyewa Pertama</button></div>';
+    return;
+  }
+  document.getElementById('tenants-table').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Nama</th><th>Telepon</th><th>No. KTP</th><th>Properti</th><th>Kamar</th><th>Mulai Sewa</th><th>Akhir Sewa</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${rows.map(r => {
+        const isActive = r.tenantStatus !== 'selesai';
+        return `
+        <tr>
+          <td><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${r.id}</span></td>
+          <td><b>${r.name||'—'}</b></td>
+          <td>${r.phone||'—'}</td>
+          <td><span style="font-family:var(--mono);font-size:12px">${r.ktpNumber||'—'}</span></td>
+          <td>${allProperties[r.propertyId]?.name || r.propertyId||'—'}</td>
+          <td><span class="badge purple">🛏️ ${r.roomId||'—'}</span></td>
+          <td>${fmtDate(r.startDate)}</td>
+          <td>${r.endDate ? fmtDate(r.endDate) : '<span style="color:var(--muted)">—</span>'}</td>
+          <td><span class="badge ${isActive ? 'green' : 'gray'}">${isActive ? '✅ Aktif' : '🔚 Selesai'}</span></td>
+          <td>
+            <button
+              class="btn btn-sm ${isActive ? 'btn-danger' : 'btn-success'}"
+              onclick="toggleTenantStatus('${r.id}','${r.tenantStatus||'aktif'}','${r.propertyId||''}','${r.roomId||''}')"
+            >
+              ${isActive ? '🔚 Selesaikan' : '✅ Aktifkan'}
+            </button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function toggleTenantStatus(tenantId, currentStatus, propertyId, roomId) {
+  const newStatus = currentStatus === 'selesai' ? 'aktif' : 'selesai';
+  try {
+    await db.collection('tenants').doc(tenantId).update({ tenantStatus: newStatus });
+    // Jika selesai, kosongkan kamar; jika aktif kembali, isi kamar
+    if (propertyId && roomId) {
+      await db.collection('properties').doc(propertyId).collection('rooms').doc(roomId).update({
+        status: newStatus === 'selesai' ? 'available' : 'occupied',
+        currentTenantId: newStatus === 'selesai' ? null : tenantId,
+      });
+    }
+    showToast(newStatus === 'selesai' ? '🔚 Penyewa ditandai Selesai, kamar dikosongkan!' : '✅ Penyewa diaktifkan kembali!');
+  } catch (e) {
+    showToast('❌ Gagal mengubah status: ' + e.message, 'error');
+  }
+}
+
+// ─── PAYMENTS ───────────────────────────────────────────────────
+function listenPayments() {
+  db.collection('payments').onSnapshot(snap => {
+    allPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderPayments(allPayments);
+    const unpaid = allPayments.filter(p => p.status === 'unpaid' || p.status === 'late').length;
+    document.getElementById('st-unpaid').textContent = unpaid;
+    renderUnpaidDashboard();
+  });
+}
+
+function renderPayments(rows) {
+  if (!rows.length) {
+    document.getElementById('payments-table').innerHTML = '<div class="empty">Tidak ada data pembayaran.</div>';
+    return;
+  }
+  document.getElementById('payments-table').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Penyewa</th><th>Properti</th><th>Bulan</th><th>Nominal</th><th>Status</th><th>Dibayar Pada</th><th>Aksi</th></tr></thead>
+      <tbody>${rows.map(r => {
+        const isPaid = r.status === 'paid';
+        return `
+        <tr>
+          <td><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${r.id}</span></td>
+          <td>${allTenants[r.tenantId]?.name || r.tenantId||'—'}</td>
+          <td>${allProperties[r.propertyId]?.name || r.propertyId||'—'}</td>
+          <td><span style="font-family:var(--mono)">${r.month||'—'}</span></td>
+          <td><b>${fmt(r.amount||0)}</b></td>
+          <td>${statusBadge(r.status)}</td>
+          <td>${r.paidAt ? fmtDate(r.paidAt) : '<span style="color:var(--muted)">—</span>'}</td>
+          <td>
+            <button
+              class="btn btn-sm ${isPaid ? 'btn-danger' : 'btn-success'}"
+              onclick="togglePaymentStatus('${r.id}','${r.status}')"
+              title="${isPaid ? 'Tandai Belum Lunas' : 'Tandai Lunas'}"
+            >
+              ${isPaid ? '❌ Belum Lunas' : '✅ Lunas'}
+            </button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderUnpaidDashboard() {
+  const rows = allPayments.filter(p => p.status === 'unpaid' || p.status === 'late');
+  document.getElementById('unpaid-count').textContent = rows.length + ' tagihan';
+  if (!rows.length) {
+    document.getElementById('unpaid-table').innerHTML = '<div class="empty">🎉 Semua tagihan sudah lunas!</div>';
+    return;
+  }
+  document.getElementById('unpaid-table').innerHTML = `
+    <table>
+      <thead><tr><th>Penyewa</th><th>Properti</th><th>Bulan</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td>${allTenants[r.tenantId]?.name || r.tenantId||'—'}</td>
+          <td>${allProperties[r.propertyId]?.name || r.propertyId||'—'}</td>
+          <td><span style="font-family:var(--mono)">${r.month||'—'}</span></td>
+          <td><b>${fmt(r.amount||0)}</b></td>
+          <td>${statusBadge(r.status)}</td>
+          <td>
+            <button class="btn btn-sm btn-success" onclick="togglePaymentStatus('${r.id}','${r.status}')">
+              ✅ Tandai Lunas
+            </button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─── MAINTENANCE ─────────────────────────────────────────────────
+function listenMaintenance() {
+  db.collection('maintenanceRequests').onSnapshot(snap => {
+    allMaint = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderMaintenance(allMaint);
+    const open = allMaint.filter(m => m.status === 'open' || m.status === 'in_progress').length;
+    document.getElementById('st-maintenance').textContent = open;
+    renderOpenMaintDashboard();
+  });
+}
+
+function renderMaintenance(rows) {
+  if (!rows.length) { document.getElementById('maintenance-table').innerHTML = '<div class="empty">Tidak ada permintaan perbaikan.</div>'; return; }
+  document.getElementById('maintenance-table').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Penyewa</th><th>Properti</th><th>Kamar</th><th>Deskripsi</th><th>Prioritas</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr></thead>
+      <tbody>${rows.map(r => {
+        const isDone = r.status === 'resolved';
+        return `
+        <tr>
+          <td><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${r.id}</span></td>
+          <td>${allTenants[r.tenantId]?.name || r.tenantId||'—'}</td>
+          <td>${allProperties[r.propertyId]?.name || r.propertyId||'—'}</td>
+          <td><span class="badge purple">🛏️ ${r.roomId||'—'}</span></td>
+          <td style="max-width:200px">${r.description||'—'}</td>
+          <td>${priorityBadge(r.priority)}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td>${fmtDate(r.createdAt)}</td>
+          <td>
+            <button
+              class="btn btn-sm ${isDone ? 'btn-danger' : 'btn-success'}"
+              onclick="toggleMaintStatus('${r.id}','${r.status}')"
+            >
+              ${isDone ? '🔄 Buka Kembali' : '✅ Sudah Dikerjakan'}
+            </button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function toggleMaintStatus(maintId, currentStatus) {
+  const newStatus = currentStatus === 'resolved' ? 'open' : 'resolved';
+  try {
+    await db.collection('maintenanceRequests').doc(maintId).update({
+      status: newStatus,
+      resolvedAt: newStatus === 'resolved' ? firebase.firestore.FieldValue.serverTimestamp() : null,
+    });
+    showToast(newStatus === 'resolved' ? '✅ Perbaikan ditandai Selesai Dikerjakan!' : '🔄 Perbaikan dibuka kembali!');
+  } catch (e) {
+    showToast('❌ Gagal mengubah status: ' + e.message, 'error');
+  }
+}
+
+function renderOpenMaintDashboard() {
+  const rows = allMaint.filter(m => m.status === 'open' || m.status === 'in_progress');
+  document.getElementById('open-maint-count').textContent = rows.length + ' permintaan';
+  if (!rows.length) {
+    document.getElementById('open-maint-table').innerHTML = '<div class="empty">✅ Tidak ada permintaan yang terbuka.</div>';
+    return;
+  }
+  document.getElementById('open-maint-table').innerHTML = `
+    <table>
+      <thead><tr><th>Penyewa</th><th>Kamar</th><th>Deskripsi</th><th>Prioritas</th><th>Status</th><th>Dibuat</th></tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td>${allTenants[r.tenantId]?.name || r.tenantId||'—'}</td>
+          <td><span class="badge purple">🛏️ ${r.roomId||'—'}</span></td>
+          <td>${r.description||'—'}</td>
+          <td>${priorityBadge(r.priority)}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td>${fmtDate(r.createdAt)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─── FIX tenant5 NAME ───────────────────────────────────────────
+// Run once on load: jika tenant5 masih bernama "tenant5", update ke nama asli dari Firestore
+// (Data yang diberikan: Tiana Permatasari)
+async function fixTenant5Name() {
+  try {
+    const doc = await db.collection('tenants').doc('tenant5').get();
+    if (doc.exists) {
+      const data = doc.data();
+      // Jika nama masih default/kosong, update ke Tiana Permatasari
+      if (!data.name || data.name === 'tenant5') {
+        await db.collection('tenants').doc('tenant5').update({ name: 'Tiana Permatasari' });
+        console.log('tenant5 name fixed to Tiana Permatasari');
+      }
+    }
+  } catch(e) { console.log('fixTenant5:', e.message); }
+}
+
+// ─── TOGGLE ROOM STATUS (Kosong / Terisi) ────────────────────────
+async function toggleRoomStatus(propertyId, roomId, currentStatus) {
+  const newStatus = currentStatus === 'occupied' ? 'available' : 'occupied';
+  try {
+    const update = { status: newStatus };
+    if (newStatus === 'available') update.currentTenantId = null;
+    await db.collection('properties').doc(propertyId).collection('rooms').doc(roomId).update(update);
+    showToast(newStatus === 'available' ? '🟢 Kamar dikosongkan!' : '🔴 Kamar ditandai Terisi!');
+  } catch (e) {
+    showToast('❌ Gagal mengubah status kamar: ' + e.message, 'error');
+  }
+}
+
+async function toggleMaintRoom(propertyId, roomId, currentStatus) {
+  const newStatus = currentStatus === 'maintenance' ? 'available' : 'maintenance';
+  try {
+    await db.collection('properties').doc(propertyId).collection('rooms').doc(roomId).update({ status: newStatus });
+    showToast(newStatus === 'maintenance' ? '⚠️ Kamar ditandai Dalam Perbaikan!' : '✅ Perbaikan selesai, kamar tersedia!');
+  } catch (e) {
+    showToast('❌ Gagal: ' + e.message, 'error');
+  }
+}
+
+// ─── CLOSE MODAL ON OVERLAY CLICK ───────────────────────────────
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// ─── INIT ────────────────────────────────────────────────────────
+listenOwners();
+listenProperties();
+
+setTimeout(() => {
+  listenTenants();
+  fixTenant5Name();
+  setTimeout(() => {
+    listenPayments();
+    listenMaintenance();
+  }, 1000);
+}, 1000);
+</script>
+</body>
+</html>
