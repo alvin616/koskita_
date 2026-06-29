@@ -419,6 +419,52 @@
     .toast.show { transform: translateY(0); opacity: 1; }
     .toast.success { border-color: rgba(34,211,165,.4); color: var(--green); }
     .toast.error   { border-color: rgba(255,92,114,.4); color: var(--red); }
+
+    /* ── ACTION BUTTONS GROUP ── */
+    .action-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-delete {
+      background: rgba(255,92,114,.12);
+      color: var(--red);
+      border: 1px solid rgba(255,92,114,.25);
+    }
+    .btn-delete:hover { background: rgba(255,92,114,.28); }
+
+    /* ── CONFIRM MODAL ── */
+    .confirm-modal {
+      max-width: 380px;
+      text-align: center;
+    }
+    .confirm-modal .confirm-icon {
+      font-size: 44px;
+      margin-bottom: 12px;
+    }
+    .confirm-modal h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .confirm-modal p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .confirm-modal .modal-actions {
+      justify-content: center;
+    }
+
+    /* ── STATUS FILTER TABS (Tenant) ── */
+    .tenant-filter {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 16px 20px 0;
+    }
   </style>
 </head>
 <body>
@@ -550,6 +596,11 @@
         </button>
       </div>
       <div class="section-card">
+        <div class="tenant-filter">
+          <button class="filter-tab active" onclick="filterTenants('semua',this)">👥 Semua</button>
+          <button class="filter-tab" onclick="filterTenants('aktif',this)">✅ Aktif</button>
+          <button class="filter-tab" onclick="filterTenants('selesai',this)">🔚 Selesai</button>
+        </div>
         <div id="tenants-table"><div class="loading"><div class="spinner"></div>Memuat penyewa...</div></div>
       </div>
     </div>
@@ -676,6 +727,19 @@
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal('modal-add-payment')">Batal</button>
       <button class="btn btn-primary" onclick="savePayment()">💾 Simpan Tagihan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: KONFIRMASI HAPUS ═══ -->
+<div class="modal-overlay" id="modal-confirm-delete">
+  <div class="modal confirm-modal">
+    <div class="confirm-icon">🗑️</div>
+    <h2>Hapus Penyewa?</h2>
+    <p id="confirm-delete-text">Data penyewa ini akan dihapus secara permanen dan kamar akan dikosongkan.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-confirm-delete')">Batal</button>
+      <button class="btn btn-danger" id="btn-confirm-delete" onclick="executDeleteTenant()">🗑️ Ya, Hapus</button>
     </div>
   </div>
 </div>
@@ -1044,14 +1108,30 @@ function updateRoomStats() {
 }
 
 // ─── TENANTS ────────────────────────────────────────────────────
+let allTenantsRows = [];
+let currentTenantFilter = 'semua';
+
 function listenTenants() {
   db.collection('tenants').onSnapshot(snap => {
     allTenants = {};
     snap.docs.forEach(d => { allTenants[d.id] = { id: d.id, ...d.data() }; });
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderTenants(rows);
-    document.getElementById('st-tenants').textContent = rows.length;
+    allTenantsRows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    filterTenants(currentTenantFilter);
+    const activeCount = allTenantsRows.filter(r => r.tenantStatus !== 'selesai').length;
+    document.getElementById('st-tenants').textContent = activeCount;
   });
+}
+
+function filterTenants(filter, btn) {
+  currentTenantFilter = filter;
+  if (btn) {
+    document.querySelectorAll('.tenant-filter .filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  let rows = allTenantsRows;
+  if (filter === 'aktif')   rows = allTenantsRows.filter(r => r.tenantStatus !== 'selesai');
+  if (filter === 'selesai') rows = allTenantsRows.filter(r => r.tenantStatus === 'selesai');
+  renderTenants(rows);
 }
 
 function renderTenants(rows) {
@@ -1061,27 +1141,42 @@ function renderTenants(rows) {
   }
   document.getElementById('tenants-table').innerHTML = `
     <table>
-      <thead><tr><th>ID</th><th>Nama</th><th>Telepon</th><th>No. KTP</th><th>Properti</th><th>Kamar</th><th>Mulai Sewa</th><th>Akhir Sewa</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Telepon</th>
+          <th>Properti</th>
+          <th>Kamar</th>
+          <th>Mulai Sewa</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
       <tbody>${rows.map(r => {
         const isActive = r.tenantStatus !== 'selesai';
+        const safeName = (r.name||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
         return `
         <tr>
-          <td><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${r.id}</span></td>
-          <td><b>${r.name||'—'}</b></td>
+          <td>
+            <div style="font-weight:600">${r.name||'—'}</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--muted)">${r.id}</div>
+          </td>
           <td>${r.phone||'—'}</td>
-          <td><span style="font-family:var(--mono);font-size:12px">${r.ktpNumber||'—'}</span></td>
           <td>${allProperties[r.propertyId]?.name || r.propertyId||'—'}</td>
           <td><span class="badge purple">🛏️ ${r.roomId||'—'}</span></td>
           <td>${fmtDate(r.startDate)}</td>
-          <td>${r.endDate ? fmtDate(r.endDate) : '<span style="color:var(--muted)">—</span>'}</td>
           <td><span class="badge ${isActive ? 'green' : 'gray'}">${isActive ? '✅ Aktif' : '🔚 Selesai'}</span></td>
           <td>
-            <button
-              class="btn btn-sm ${isActive ? 'btn-danger' : 'btn-success'}"
-              onclick="toggleTenantStatus('${r.id}','${r.tenantStatus||'aktif'}','${r.propertyId||''}','${r.roomId||''}')"
-            >
-              ${isActive ? '🔚 Selesaikan' : '✅ Aktifkan'}
-            </button>
+            <div class="action-group">
+              <button
+                class="btn btn-sm ${isActive ? 'btn-danger' : 'btn-success'}"
+                onclick="toggleTenantStatus('${r.id}','${r.tenantStatus||'aktif'}','${r.propertyId||''}','${r.roomId||''}')"
+              >${isActive ? '🔚 Selesai' : '✅ Aktifkan'}</button>
+              <button
+                class="btn btn-sm btn-delete"
+                onclick="confirmDeleteTenant('${r.id}','${safeName}','${r.propertyId||''}','${r.roomId||''}')"
+              >🗑️ Hapus</button>
+            </div>
           </td>
         </tr>`;
       }).join('')}
@@ -1103,6 +1198,35 @@ async function toggleTenantStatus(tenantId, currentStatus, propertyId, roomId) {
     showToast(newStatus === 'selesai' ? '🔚 Penyewa ditandai Selesai, kamar dikosongkan!' : '✅ Penyewa diaktifkan kembali!');
   } catch (e) {
     showToast('❌ Gagal mengubah status: ' + e.message, 'error');
+  }
+}
+
+// ─── DELETE TENANT ───────────────────────────────────────────────
+let _deletePending = null;
+
+function confirmDeleteTenant(tenantId, name, propertyId, roomId) {
+  _deletePending = { tenantId, name, propertyId, roomId };
+  document.getElementById('confirm-delete-text').textContent =
+    `Data "${name}" akan dihapus secara permanen${propertyId && roomId ? ' dan kamar ' + roomId + ' akan dikosongkan' : ''}.`;
+  document.getElementById('modal-confirm-delete').classList.add('open');
+}
+
+async function executDeleteTenant() {
+  if (!_deletePending) return;
+  const { tenantId, name, propertyId, roomId } = _deletePending;
+  _deletePending = null;
+  closeModal('modal-confirm-delete');
+  try {
+    await db.collection('tenants').doc(tenantId).delete();
+    if (propertyId && roomId) {
+      await db.collection('properties').doc(propertyId).collection('rooms').doc(roomId).update({
+        status: 'available',
+        currentTenantId: null,
+      });
+    }
+    showToast(`🗑️ Penyewa "${name}" berhasil dihapus!`);
+  } catch (e) {
+    showToast('❌ Gagal menghapus: ' + e.message, 'error');
   }
 }
 
